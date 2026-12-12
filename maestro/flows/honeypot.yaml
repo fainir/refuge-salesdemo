@@ -7,7 +7,6 @@ tags:
 - runFlow: ../sub/fill-valid.yaml
 - tapOn:
     id: "contact-hp"
-    index: 1
 - inputText: "https://spam.example"
 - scrollUntilVisible:
     element:

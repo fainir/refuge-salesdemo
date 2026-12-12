@@ -236,8 +236,8 @@ const earlyAccessPage = `
     <input id="contact-email" name="email" type="email" autocomplete="email" maxlength="120" required>
     <button class="btn" id="contact-submit" type="submit">Request early access</button>
     <p id="contact-status" class="form-status" role="status" aria-live="polite"></p>
-    <div class="hp-field" aria-hidden="true">
-      <label for="contact-hp">Website</label>
+    <div class="hp-field">
+      <label for="contact-hp" class="hp-label" aria-hidden="true">Website</label>
       <input id="contact-hp" name="contact_hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" value="">
     </div>
   </form>
