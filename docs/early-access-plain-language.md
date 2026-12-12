@@ -45,7 +45,7 @@ You choose one place to receive form requests, and you keep that choice on the s
 
 Resend is optional and is not set up. The private destination stays in a file on the server. It is not on the website.
 
-A private copy is also kept on the server so a request is not lost. That copy includes the visitor's reply address. Do not publish it.
+When deployment turns on server storage, each successfully delivered request is also appended to a private log on the server. That log includes the visitor's reply address. If storage is unavailable, delivery can still succeed without it. Do not publish the log.
 
 ## How you check requests
 
