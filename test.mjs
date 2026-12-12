@@ -98,6 +98,8 @@ for (const [name, html] of [['contact', contact], ['waitlist', waitlist]]) {
 check(sitejs.includes("getAttribute('data-message')"), 'site.js does not read the snackbar from data-message');
 check(sitejs.includes('textContent = MESSAGE'), 'site.js does not put the snackbar string in the toast');
 check(/js-contact-soon/.test(sitejs), 'site.js does not listen for the coming-soon CTA class');
+const clickHandler = sitejs.slice(sitejs.indexOf("addEventListener('click'"));
+check(clickHandler.includes('if (!target || !MESSAGE) return;') && clickHandler.indexOf('if (!target || !MESSAGE) return;') < clickHandler.indexOf('preventDefault'), 'a click with no snackbar message still cancels navigation');
 const toastAttr = `data-message="${offer.comingSoonSnackbar}"`;
 check(home.includes(toastAttr), 'home toast is not wired to the JSON snackbar');
 check(home.includes(offer.pilotCtaLabel), 'home is missing the pilot CTA from the JSON');

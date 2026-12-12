@@ -22,7 +22,7 @@
     if (event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     const target = event.target.closest && event.target.closest('.js-contact-soon');
-    if (!target) return;
+    if (!target || !MESSAGE) return;
     event.preventDefault();
     showContactSoonToast();
   });
