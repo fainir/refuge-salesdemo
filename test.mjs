@@ -18,39 +18,67 @@ const walk = (dir, acc = []) => {
   return acc;
 };
 
+const offer = JSON.parse(read('src/proposed_offer.json'));
 const pricing = read('public/pricing/index.html');
 const roadmap = read('public/roadmap/index.html');
 const contact = read('public/contact/index.html');
 const waitlist = read('public/waitlist/index.html');
 const home = read('public/index.html');
 const sitejs = read('public/assets/site.js');
+const build = read('build.mjs');
 const htmlFiles = walk('public').filter((p) => p.endsWith('.html') || p.endsWith('.js') || p.endsWith('.css') || p.endsWith('.txt'));
 
+check(offer.monthlyPriceUsd === 49 && offer.priceLabel === '$49/mo', 'proposed_offer.json price is not $49/mo');
+check(offer.isProposed === true, 'proposed_offer.json is not marked proposed');
+check(offer.headline === '$49/mo (proposed) for a community or group.', 'proposed_offer.json headline drifted');
+check(offer.disclaimer === 'Nothing is for sale yet, and pricing may change.', 'proposed_offer.json disclaimer drifted');
+check(offer.comingSoonLabel === 'Coming soon', 'proposed_offer.json coming soon label drifted');
+check(offer.pilotCtaLabel === 'Start a pilot (Coming soon)', 'proposed_offer.json pilot label drifted');
+check(offer.comingSoonSnackbar === 'Contact is coming soon. Thanks for your interest!', 'proposed_offer.json snackbar drifted');
+check(JSON.stringify(offer.roadmapNow) === JSON.stringify(['Spaces', 'Feed']), 'proposed_offer.json Now bucket drifted');
+check(JSON.stringify(offer.roadmapSoon) === JSON.stringify(['Direct messages', 'Events']), 'proposed_offer.json Soon bucket drifted');
+check(build.includes('src/proposed_offer.json'), 'build.mjs does not read src/proposed_offer.json');
+check(!build.includes(offer.comingSoonSnackbar), 'build.mjs hardcodes the snackbar instead of reading the JSON');
+check(!build.includes(offer.disclaimer), 'build.mjs hardcodes the disclaimer instead of reading the JSON');
+check(!read('src/site.js').includes(offer.comingSoonSnackbar), 'src/site.js hardcodes the snackbar instead of reading data-message');
+
 check(!/Pricing TBD/i.test(pricing), 'pricing page still says Pricing TBD');
+check(!/Pricing \(TBD\)/i.test(pricing), 'pricing title or page still says Pricing (TBD)');
 check(!/>Coming soon<\/p>/.test(pricing) && !/aria-label="Price: coming soon"/.test(pricing), 'pricing cards still show Coming soon as the price');
+check(pricing.includes(offer.priceLabel), 'pricing page is missing the JSON price label');
+check(pricing.includes(offer.headline), 'pricing page is missing the JSON headline');
+check(pricing.includes(offer.disclaimer), 'pricing page is missing the JSON disclaimer');
 check(/\$49\/mo/.test(pricing), 'pricing page is missing $49/mo');
 check(/proposed price/i.test(pricing), 'pricing page is missing "proposed price"');
-check(/ministries and communities/i.test(pricing), 'pricing page does not mention ministries and communities');
 check(/Nothing is for sale yet/i.test(pricing), 'pricing page is missing "Nothing is for sale yet"');
 check(/pricing may change/i.test(pricing), 'pricing page is missing "pricing may change"');
+check(pricing.includes(offer.pilotCtaLabel), 'pricing page is missing the pilot CTA from the JSON');
 check(/noindex/.test(pricing) && /Demo, not live yet/.test(pricing), 'pricing page lost noindex or the demo banner');
+const pricingTitle = pricing.match(/<title>([^<]*)<\/title>/);
+check(pricingTitle && !/tbd/i.test(pricingTitle[1]), 'pricing title still says TBD');
 
 const nowCol = roadmap.match(/class="card col-now"[\s\S]*?<\/article>/);
 const soonCol = roadmap.match(/class="card col-soon"[\s\S]*?<\/article>/);
 check(!!nowCol, 'could not find the Now column');
 check(!!soonCol, 'could not find the Soon column');
 if (nowCol) {
+  for (const item of offer.roadmapNow) check(nowCol[0].includes(`<li>${item}</li>`), `Now column is missing the JSON item ${item}`);
+  for (const item of offer.roadmapSoon) check(!nowCol[0].includes(`<li>${item}</li>`), `Now column lists the Soon item ${item}`);
   check(!/direct messages/i.test(nowCol[0]), 'Now column still mentions direct messages');
   check(!/\bevents\b/i.test(nowCol[0]), 'Now column still mentions events');
   check(!/group video/i.test(nowCol[0]), 'Now column still mentions group video');
   check(!/being tested with a real community/i.test(nowCol[0]), 'Now column still claims a real-community video test');
 }
 if (soonCol) {
+  for (const item of offer.roadmapSoon) check(soonCol[0].includes(`<li>${item}</li>`), `Soon column is missing the JSON item ${item}`);
   check(/direct messages/i.test(soonCol[0]), 'Soon column is missing direct messages');
   check(/\bevents\b/i.test(soonCol[0]), 'Soon column is missing events');
+  check(soonCol[0].includes('Group video calls with guest links.'), 'Soon column group video / guest links note was changed');
   check(/group video/i.test(soonCol[0]), 'Soon column is missing group video');
   check(!/being tested with a real community/i.test(soonCol[0]), 'Soon column still claims a real-community video test');
 }
+check(/<h2>Now<\/h2>/.test(roadmap) && /<h2>Soon<\/h2>/.test(roadmap) && /<h2>Planned<\/h2>/.test(roadmap), 'roadmap lost a Now, Soon, or Planned column');
+check(!/<h2>Next<\/h2>/.test(roadmap), 'roadmap added a Next column');
 
 check(/messages, events, and group video are coming soon/i.test(home), 'home hero does not mark messages, events, and group video as coming soon');
 check(/Spaces and a feed are in the live demo now/i.test(home), 'home hero does not say spaces and a feed are in the live demo now');
@@ -67,15 +95,38 @@ for (const [name, html] of [['contact', contact], ['waitlist', waitlist]]) {
   check(!/nothing was sent or saved/i.test(html), `${name} page still implies a send was attempted`);
 }
 
-check(sitejs.includes('Contact is coming soon. Thanks for your interest!'), 'site.js is missing the toast message');
+check(sitejs.includes("getAttribute('data-message')"), 'site.js does not read the snackbar from data-message');
+check(sitejs.includes('textContent = MESSAGE'), 'site.js does not put the snackbar string in the toast');
+check(/js-contact-soon/.test(sitejs), 'site.js does not listen for the coming-soon CTA class');
+const clickHandler = sitejs.slice(sitejs.indexOf("addEventListener('click'"));
+check(clickHandler.includes('if (!target || !MESSAGE) return;') && clickHandler.indexOf('if (!target || !MESSAGE) return;') < clickHandler.indexOf('preventDefault'), 'a click with no snackbar message still cancels navigation');
+const toastAttr = `data-message="${offer.comingSoonSnackbar}"`;
+check(home.includes(toastAttr), 'home toast is not wired to the JSON snackbar');
+check(home.includes(offer.pilotCtaLabel), 'home is missing the pilot CTA from the JSON');
+check(/id="coming-soon"[\s\S]*js-contact-soon/.test(home), 'home #coming-soon section is missing the coming-soon CTA');
 check(/js-contact-soon/.test(home), 'home is missing the coming-soon CTA class');
 check(!/Join the waitlist/.test(home), 'home still has a Join the waitlist CTA');
 check(/href="\/waitlist\/"/.test(home), 'home coming-soon CTA does not point at /waitlist/');
 check(/noindex/.test(home) && /Demo, not live yet/.test(home), 'home lost noindex or the demo banner');
 
+for (const [name, html] of [['contact', contact], ['waitlist', waitlist], ['pricing', pricing]]) {
+  check(html.includes(toastAttr), `${name} toast is not wired to the JSON snackbar`);
+  check(html.includes('js-contact-soon'), `${name} page is missing the coming-soon CTA class`);
+}
+for (const slug of ['communities', 'video', 'courses', 'groups']) {
+  const product = read(`public/products/${slug}/index.html`);
+  check(product.includes(offer.pilotCtaLabel), `${slug} page is missing the pilot CTA`);
+  check(product.includes('js-contact-soon'), `${slug} page is missing the coming-soon CTA class`);
+  check(product.includes(toastAttr), `${slug} toast is not wired to the JSON snackbar`);
+  check(!/Join the waitlist/.test(product), `${slug} page still has a Join the waitlist CTA`);
+}
+
 for (const file of htmlFiles) {
   const text = read(file);
+  check(!/Pricing TBD/i.test(text) && !/Pricing \(TBD\)/i.test(text), `${file} still says Pricing TBD`);
   check(!/mailto:/i.test(text), `${file} exposes a mailto: link`);
+  check(!/BEGIN [A-Z ]*PRIVATE KEY/.test(text), `${file} contains a private key`);
+  check(!/\b(AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{20,}|sk_live_[A-Za-z0-9]+)\b/.test(text), `${file} contains a secret-like token`);
   // Ignore the $49/mo "per community" copy and GitHub issue URLs; flag obvious address-like emails.
   const emails = text.match(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi) || [];
   const publicEmails = emails.filter((e) => !e.endsWith('.svg') && !e.includes('example.com'));
