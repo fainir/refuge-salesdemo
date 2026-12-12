@@ -1,11 +1,13 @@
 // Site-wide "coming soon" contact/waitlist toast. Nothing is sent or stored.
+// The sentence comes from src/proposed_offer.json via the toast data-message
+// attribute that build.mjs writes. This file does not keep a second copy.
 (function () {
-  const MESSAGE = 'Contact is coming soon. Thanks for your interest!';
   const toast = document.getElementById('site-toast');
+  const MESSAGE = toast ? toast.getAttribute('data-message') : '';
   let timer = 0;
 
   function showContactSoonToast() {
-    if (!toast) return;
+    if (!toast || !MESSAGE) return;
     toast.textContent = MESSAGE;
     toast.classList.add('is-visible');
     window.clearTimeout(timer);
